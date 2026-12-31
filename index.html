@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="color-scheme" content="light only">
+  <title>Nokta Sıralayıcı</title>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Üst Kontrol Barı */
+    .topbar {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .app-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a !important;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    /* Mobil Uyumlu Dosya Yükleme Butonu */
+    .file-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      max-width: 210px;
+    }
+
+    .file-btn:hover {
+      background-color: #e2e8f0 !important;
+    }
+
+    .file-btn .file-text {
+      color: #0f172a !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .file-btn.loaded {
+      background-color: #eff6ff !important;
+      border-color: #93c5fd;
+    }
+
+    .file-btn.loaded .file-text {
+      color: #1d4ed8 !important;
+    }
+
+    .file-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 100px;
+    }
+
+    /* Metin Kutusu */
+    .text-input {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      width: 170px;
+      outline: none;
+    }
+
+    .text-input::placeholder {
+      color: #64748b !important;
+    }
+
+    .text-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+    }
+
+    /* Butonlar */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+    }
+
+    .btn-primary:hover {
+      background-color: #1d4ed8 !important;
+    }
+
+    .btn-success {
+      background-color: #059669 !important;
+      color: #ffffff !important;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background-color: #047857 !important;
+    }
+
+    .btn-excel {
+      background-color: #15803d !important;
+      color: #ffffff !important;
+    }
+
+    .btn-excel:hover:not(:disabled) {
+      background-color: #166534 !important;
+    }
+
+    .btn:disabled {
+      background-color: #cbd5e1 !important;
+      color: #64748b !important;
+      cursor: not-allowed;
+    }
+
+    /* Durum ve Geri Al Çubuğu */
+    .status-bar {
+      display: none;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+      border-bottom: 1px solid #e2e8f0;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-bar.show {
+      display: flex;
+    }
+
+    .status-bar.info {
+      background-color: #eff6ff !important;
+      color: #1d4ed8 !important;
+      border-bottom-color: #bfdbfe;
+    }
+
+    .status-bar.error {
+      background-color: #fef2f2 !important;
+      color: #b91c1c !important;
+      border-bottom-color: #fecaca;
+    }
+
+    .undo-btn {
+      display: none;
+      background-color: #1e293b !important;
+      color: #ffffff !important;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .undo-btn.show {
+      display: inline-block;
+    }
+
+    /* Ana Çalışma Alanı */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Harita Önizleme (Canvas) */
+    .canvas-panel {
+      flex: 1;
+      position: relative;
+      background-color: #0f172a !important;
+      min-height: 180px;
+      overflow: hidden;
+    }
+
+    #previewCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .fit-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .fit-btn:hover {
+      background-color: #334155 !important;
+    }
+
+    /* Sonuç Tablosu Paneli */
+    .table-panel {
+      width: 560px;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-left: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+
+    .table-toolbar {
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      color: #334155 !important;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      accent-color: #2563eb;
+      width: 15px;
+      height: 15px;
+    }
+
+    .table-scroll {
+      flex: 1;
+      overflow: auto;
+      background-color: #ffffff !important;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background-color: #f1f5f9 !important;
+      color: #334155 !important;
+      font-weight: 600;
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid #cbd5e1;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    thead th.num,
+    tbody td.num {
+      text-align: right;
+    }
+
+    thead th.act,
+    tbody td.act {
+      text-align: center;
+      width: 68px;
+    }
+
+    tbody td {
+      padding: 5px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #1e293b !important;
+      background-color: #ffffff !important;
+      white-space: nowrap;
+    }
+
+    tbody tr.unmatched td {
+      background-color: #fff1f2 !important;
+      color: #be123c !important;
+    }
+
+    tbody tr.editing td {
+      background-color: #eff6ff !important;
+    }
+
+    tbody td.new-main {
+      color: #2563eb !important;
+      font-weight: 700;
+    }
+
+    tbody td.new-branch {
+      color: #059669 !important;
+      font-weight: 700;
+    }
+
+    /* Satır İçi Düzenleme Kutuları */
+    .cell-input {
+      width: 100%;
+      min-width: 58px;
+      padding: 3px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #3b82f6;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .cell-input.num-input {
+      text-align: right;
+      min-width: 72px;
+    }
+
+    /* Satır İşlem Butonları */
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc !important;
+      color: #334155 !important;
+      border-radius: 5px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background-color: #e2e8f0 !important;
+    }
+
+    .icon-btn.save {
+      background-color: #059669 !important;
+      border-color: #059669;
+      color: #ffffff !important;
+    }
+
+    .icon-btn.cancel {
+      background-color: #64748b !important;
+      border-color: #64748b;
+      color: #ffffff !important;
+    }
+
+    .icon-btn.del {
+      color: #dc2626 !important;
+      border-color: #fecaca;
+      background-color: #fef2f2 !important;
+    }
+
+    .icon-btn.del:hover {
+      background-color: #fee2e2 !important;
+    }
+
+    /* Mobil Uyum */
+    @media (max-width: 960px) {
+      .workspace {
+        flex-direction: column;
+      }
+
+      .canvas-panel {
+        flex: 1;
+        min-height: 36%;
+      }
+
+      .table-panel {
+        width: 100%;
+        height: 50%;
+        border-left: none;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .text-input {
+        flex: 1;
+        min-width: 140px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Üst Kontrol Barı -->
+  <header class="topbar">
+    <div class="app-title">Nokta Sıralayıcı</div>
+
+    <div id="dxfBtnWrap" class="file-btn">
+      <span id="dxfLabel" class="file-text">DXF: Yükle</span>
+      <input id="dxfInput" type="file">
+    </div>
+
+    <div id="ncnBtnWrap" class="file-btn">
+      <span id="ncnLabel" class="file-text">NCN: Yükle</span>
+      <input id="ncnInput" type="file">
+    </div>
+
+    <input id="startPointInput" list="ncnPointList" type="text" class="text-input" placeholder="Ana Hat İlk Nokta Adı">
+    <datalist id="ncnPointList"></datalist>
+
+    <button id="processBtn" class="btn btn-primary" type="button">Sırala</button>
+    <button id="downloadBtn" class="btn btn-success" type="button" disabled>NCN İndir</button>
+    <button id="downloadExcelBtn" class="btn btn-excel" type="button" disabled>Excel İndir</button>
+  </header>
+
+  <!-- Durum ve Geri Al Çubuğu -->
+  <div id="statusBar" class="status-bar">
+    <span id="statusText"></span>
+    <button id="undoBtn" class="undo-btn" type="button">Geri Al</button>
+  </div>
+
+  <!-- Ana Çalışma Alanı -->
+  <main class="workspace">
+    <!-- Harita Önizleme -->
+    <section class="canvas-panel">
+      <canvas id="previewCanvas"></canvas>
+      <button id="fitViewBtn" class="fit-btn" type="button">Sığdır</button>
+    </section>
+
+    <!-- Sonuç Tablosu -->
+    <section class="table-panel">
+      <div class="table-toolbar">
+        <span id="countText">0 / 0 nokta</span>
+        <label class="checkbox-label">
+          <input id="appendUnmatched" type="checkbox" checked>
+          <span>Eşleşmeyenleri sona ekle</span>
+        </label>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Eski Ad</th>
+              <th>Yeni Ad</th>
+              <th class="num">Y</th>
+              <th class="num">X</th>
+              <th class="num">Z</th>
+              <th>Kod</th>
+              <th class="act">İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Sabit tolerans (metre) ve hariç tutulan çizim süsü katmanları
+    const TOLERANCE = 0.10;
+    const IGNORED_LAYERS = new Set([
+      'LEJANT',
+      'APARATLAR',
+      'APARAT_ETIKETLERI',
+      'BORU_ETIKETLERI',
+      'HAT_ISIMLERI'
+    ]);
+
+    // Uygulama Verileri
+    let dxfSegments = [];
+    let dxfEntityCount = 0;
+    let ncnPoints = [];
+    let processedResult = null; // { ordered: [], unmatched: [], edges: [] }
+    let editingRowUid = null;
+    let lastDeleted = null; // { listKey: 'ordered'|'unmatched', index: number, item: object }
+    let uidCounter = 1;
+
+    // Canvas Görünüm Durumu
+    const view = {
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      pinchDist: null
+    };
+
+    // DOM Referansları
+    const dxfInput = document.getElementById('dxfInput');
+    const ncnInput = document.getElementById('ncnInput');
+    const dxfBtnWrap = document.getElementById('dxfBtnWrap');
+    const ncnBtnWrap = document.getElementById('ncnBtnWrap');
+    const dxfLabel = document.getElementById('dxfLabel');
+    const ncnLabel = document.getElementById('ncnLabel');
+    const startPointInput = document.getElementById('startPointInput');
+    const ncnPointList = document.getElementById('ncnPointList');
+    const processBtn = document.getElementById('processBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const downloadExcelBtn = document.getElementById('downloadExcelBtn');
+    const appendUnmatchedEl = document.getElementById('appendUnmatched');
+    const statusBar = document.getElementById('statusBar');
+    const statusText = document.getElementById('statusText');
+    const undoBtn = document.getElementById('undoBtn');
+    const countText = document.getElementById('countText');
+    const resultBody = document.getElementById('resultBody');
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const fitViewBtn = document.getElementById('fitViewBtn');
+
+    function setDownloadButtonsDisabled(disabled) {
+      downloadBtn.disabled = disabled;
+      downloadExcelBtn.disabled = disabled;
+    }
+
+    function setStatus(msg, type, showUndo) {
+      if (!msg) {
+        statusBar.className = 'status-bar';
+        statusText.textContent = '';
+        undoBtn.className = 'undo-btn';
+        return;
+      }
+      statusBar.className = 'status-bar show ' + (type === 'error' ? 'error' : 'info');
+      statusText.textContent = msg;
+      undoBtn.className = showUndo ? 'undo-btn show' : 'undo-btn';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+
+    function isIgnoredLayer(layerName) {
+      if (!layerName) return false;
+      const norm = layerName.trim().toUpperCase();
+      return IGNORED_LAYERS.has(norm);
+    }
+
+    // Netcad NCN satır sonundaki ham ek alandan yalnızca Kod değerini ayıkla
+    // Örn: '0 "sa" "747.508" ""' -> 'sa', '0 "t" "743.985" ""' -> 't', '0 "" "" ""' -> ''
+    function extractNcnCode(rawExtra) {
+      const trimmed = (rawExtra || '').trim();
+      if (!trimmed) return '';
+      const quotedMatch = trimmed.match(/"([^"]*)"/);
+      if (quotedMatch) return quotedMatch[1].trim();
+      const tokens = trimmed.split(/\s+/);
+      if (/^\d+$/.test(tokens[0])) {
+        return tokens.length > 1 ? tokens[1] : '';
+      }
+      return tokens[0];
+    }
+
+    function updateRawExtraCode(rawExtra, newCode) {
+      const trimmed = (rawExtra || '').trim();
+      if (!trimmed) return newCode;
+      if (/"[^"]*"/.test(trimmed)) {
+        return trimmed.replace(/"[^"]*"/, '"' + newCode + '"');
+      }
+      const tokens = trimmed.split(/\s+/);
+      if (/^\d+$/.test(tokens[0])) {
+        return newCode ? (tokens[0] + ' ' + newCode) : tokens[0];
+      }
+      return newCode;
+    }
+
+    // 1. NCN Okuma (NoktaAdi Y X Z [Ek Alanlar...])
+    function parseNCN(text) {
+      const lines = text.split(/\r?\n/);
+      const pts = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const m = line.match(/^(\S+)\s+(\S+)\s+(\S+)(?:\s+(\S+)(?:\s+([\s\S]+))?)?$/);
+        if (!m) continue;
+
+        const name = m[1];
+        const col1Str = m[2];
+        const col2Str = m[3];
+        const col3Str = m[4] || '0.000';
+        const rawExtraStr = m[5] ? m[5].trim() : '';
+        const codeStr = extractNcnCode(rawExtraStr);
+
+        const col1 = parseFloat(col1Str.replace(',', '.'));
+        const col2 = parseFloat(col2Str.replace(',', '.'));
+        const col3 = parseFloat(col3Str.replace(',', '.'));
+        if (isNaN(col1) || isNaN(col2)) continue;
+
+        pts.push({
+          idx: pts.length,
+          name: name,
+          x: col1, // Netcad Y = DXF 10
+          y: col2, // Netcad X = DXF 20
+          z: isNaN(col3) ? 0 : col3,
+          col1Str: col1Str,
+          col2Str: col2Str,
+          col3Str: col3Str,
+          codeStr: codeStr,
+          rawExtraStr: rawExtraStr
+        });
+      }
+      return pts;
+    }
+
+    // 2. DXF Okuma (POLYLINE, LWPOLYLINE, LINE — Kapalı poligonlar ve süs katmanları hariç)
+    function parseDXF(text) {
+      const lines = text.split(/\r?\n/);
+      const pairs = [];
+      for (let i = 0; i + 1 < lines.length; i += 2) {
+        const code = parseInt(lines[i].trim(), 10);
+        const value = lines[i + 1].trim();
+        if (!isNaN(code)) pairs.push({ code: code, value: value });
+      }
+
+      const segments = [];
+      let entityCount = 0;
+      let inEntities = false;
+      let i = 0;
+
+      function isClosedByCoords(verts) {
+        if (verts.length < 3) return false;
+        const first = verts[0];
+        const last = verts[verts.length - 1];
+        return Math.hypot(last.x - first.x, last.y - first.y) <= 1e-6;
+      }
+
+      while (i < pairs.length) {
+        const code = pairs[i].code;
+        const value = pairs[i].value;
+
+        if (code === 0 && value === 'SECTION') {
+          if (i + 1 < pairs.length && pairs[i + 1].code === 2 && pairs[i + 1].value === 'ENTITIES') {
+            inEntities = true;
+            i += 2;
+            continue;
+          }
+        }
+        if (inEntities && code === 0 && value === 'ENDSEC') break;
+
+        if (inEntities && code === 0) {
+          if (value === 'LINE') {
+            let layer = '';
+            let x1 = null, y1 = null, x2 = null, y2 = null;
+            i++;
+            while (i < pairs.length && pairs[i].code !== 0) {
+              const c = pairs[i].code;
+              if (c === 8) layer = pairs[i].value;
+              else if (c === 10) x1 = parseFloat(pairs[i].value);
+              else if (c === 20) y1 = parseFloat(pairs[i].value);
+              else if (c === 11) x2 = parseFloat(pairs[i].value);
+              else if (c === 21) y2 = parseFloat(pairs[i].value);
+              i++;
+            }
+            if (!isIgnoredLayer(layer) && x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+              if (Math.hypot(x2 - x1, y2 - y1) > 1e-9) {
+                segments.push({ x1: x1, y1: y1, x2: x2, y2: y2 });
+                entityCount++;
+              }
+            }
+            continue;
+          } else if (value === 'LWPOLYLINE') {
+            let layer = '';
+            const verts = [];
+            let closed = false;
+            let curX = null;
+            i++;
+            while (i < pairs.length && pairs[i].code !== 0) {
+              const c = pairs[i].code;
+              if (c === 8) layer = pairs[i].value;
+              else if (c === 70) closed = (parseInt(pairs[i].value, 10) & 1) === 1;
+              else if (c === 10) curX = parseFloat(pairs[i].value);
+              else if (c === 20 && curX !== null) {
+                verts.push({ x: curX, y: parseFloat(pairs[i].value) });
+                curX = null;
+              }
+              i++;
+            }
+            if (!isIgnoredLayer(layer) && !closed && !isClosedByCoords(verts) && verts.length >= 2) {
+              entityCount++;
+              for (let k = 0; k + 1 < verts.length; k++) {
+                if (Math.hypot(verts[k + 1].x - verts[k].x, verts[k + 1].y - verts[k].y) > 1e-9) {
+                  segments.push({ x1: verts[k].x, y1: verts[k].y, x2: verts[k + 1].x, y2: verts[k + 1].y });
+                }
+              }
+            }
+            continue;
+          } else if (value === 'POLYLINE') {
+            let layer = '';
+            const verts = [];
+            let closed = false;
+            i++;
+            while (i < pairs.length && pairs[i].code !== 0) {
+              if (pairs[i].code === 8) layer = pairs[i].value;
+              else if (pairs[i].code === 70) closed = (parseInt(pairs[i].value, 10) & 1) === 1;
+              i++;
+            }
+            while (i < pairs.length) {
+              if (pairs[i].code === 0 && pairs[i].value === 'SEQEND') {
+                i++;
+                break;
+              }
+              if (pairs[i].code === 0 && pairs[i].value === 'VERTEX') {
+                let vx = null, vy = null;
+                i++;
+                while (i < pairs.length && pairs[i].code !== 0) {
+                  if (pairs[i].code === 10) vx = parseFloat(pairs[i].value);
+                  else if (pairs[i].code === 20) vy = parseFloat(pairs[i].value);
+                  i++;
+                }
+                if (vx !== null && vy !== null) verts.push({ x: vx, y: vy });
+              } else {
+                i++;
+              }
+            }
+            if (!isIgnoredLayer(layer) && !closed && !isClosedByCoords(verts) && verts.length >= 2) {
+              entityCount++;
+              for (let k = 0; k + 1 < verts.length; k++) {
+                if (Math.hypot(verts[k + 1].x - verts[k].x, verts[k + 1].y - verts[k].y) > 1e-9) {
+                  segments.push({ x1: verts[k].x, y1: verts[k].y, x2: verts[k + 1].x, y2: verts[k + 1].y });
+                }
+              }
+            }
+            continue;
+          }
+        }
+        i++;
+      }
+
+      return { segments: segments, entityCount: entityCount };
+    }
+
+    // Geometri Yardımcıları
+    function pointToSegmentProj(px, py, s) {
+      const dx = s.x2 - s.x1;
+      const dy = s.y2 - s.y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-12) return { t: 0, dist: Math.hypot(px - s.x1, py - s.y1) };
+      let t = ((px - s.x1) * dx + (py - s.y1) * dy) / lenSq;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      const x = s.x1 + t * dx;
+      const y = s.y1 + t * dy;
+      return { t: t, dist: Math.hypot(px - x, py - y) };
+    }
+
+    function segmentIntersection(s1, s2, tol) {
+      const dx1 = s1.x2 - s1.x1, dy1 = s1.y2 - s1.y1;
+      const dx2 = s2.x2 - s2.x1, dy2 = s2.y2 - s2.y1;
+      const denom = dx1 * dy2 - dy1 * dx2;
+      if (Math.abs(denom) < 1e-12) return null;
+      const t = ((s2.x1 - s1.x1) * dy2 - (s2.y1 - s1.y1) * dx2) / denom;
+      const u = ((s2.x1 - s1.x1) * dy1 - (s2.y1 - s1.y1) * dx1) / denom;
+      const len1 = Math.hypot(dx1, dy1);
+      const len2 = Math.hypot(dx2, dy2);
+      const eps1 = tol / Math.max(len1, 1e-9);
+      const eps2 = tol / Math.max(len2, 1e-9);
+      if (t >= -eps1 && t <= 1 + eps1 && u >= -eps2 && u <= 1 + eps2) {
+        return {
+          t: Math.max(0, Math.min(1, t)),
+          u: Math.max(0, Math.min(1, u))
+        };
+      }
+      return null;
+    }
+
+    // 3. Graf Oluşturma, Budama ve Yeni İsimlendirme (s, s1, s1_1 -> s.1, s1.1, s1_1.1)
+    function runAlgorithm() {
+      editingRowUid = null;
+      lastDeleted = null;
+      setStatus('', '');
+
+      if (!dxfSegments.length) return setStatus('Önce DXF dosyasını yükleyin.', 'error');
+      if (!ncnPoints.length) return setStatus('Önce NCN dosyasını yükleyin.', 'error');
+
+      const startName = startPointInput.value.trim();
+      if (!startName) return setStatus('Ana Hat İlk Nokta Adı girin.', 'error');
+
+      const startNameLower = startName.toLowerCase();
+      const startPtObj = ncnPoints.find(function(p) { return p.name.toLowerCase() === startNameLower; });
+      if (!startPtObj) return setStatus('"' + startName + '" noktası NCN dosyasında bulunamadı.', 'error');
+
+      const tol = TOLERANCE;
+      const nSeg = dxfSegments.length;
+      const splitParams = [];
+      for (let i = 0; i < nSeg; i++) splitParams.push([0, 1]);
+
+      // Kesişimler ve T-birleşimler
+      for (let i = 0; i < nSeg; i++) {
+        const s1 = dxfSegments[i];
+        for (let j = i + 1; j < nSeg; j++) {
+          const s2 = dxfSegments[j];
+          if (Math.max(s1.x1, s1.x2) + tol < Math.min(s2.x1, s2.x2) ||
+              Math.max(s2.x1, s2.x2) + tol < Math.min(s1.x1, s1.x2) ||
+              Math.max(s1.y1, s1.y2) + tol < Math.min(s2.y1, s2.y2) ||
+              Math.max(s2.y1, s2.y2) + tol < Math.min(s1.y1, s1.y2)) {
+            continue;
+          }
+          const inter = segmentIntersection(s1, s2, tol);
+          if (inter) {
+            splitParams[i].push(inter.t);
+            splitParams[j].push(inter.u);
+          } else {
+            const p1a = pointToSegmentProj(s1.x1, s1.y1, s2);
+            if (p1a.dist <= tol) splitParams[j].push(p1a.t);
+            const p1b = pointToSegmentProj(s1.x2, s1.y2, s2);
+            if (p1b.dist <= tol) splitParams[j].push(p1b.t);
+            const p2a = pointToSegmentProj(s2.x1, s2.y1, s1);
+            if (p2a.dist <= tol) splitParams[i].push(p2a.t);
+            const p2b = pointToSegmentProj(s2.x2, s2.y2, s1);
+            if (p2b.dist <= tol) splitParams[i].push(p2b.t);
+          }
+        }
+      }
+
+      // NCN noktalarının segmentler üzerine düşümü
+      for (let m = 0; m < ncnPoints.length; m++) {
+        const p = ncnPoints[m];
+        for (let i = 0; i < nSeg; i++) {
+          const s = dxfSegments[i];
+          if (p.x < Math.min(s.x1, s.x2) - tol || p.x > Math.max(s.x1, s.x2) + tol ||
+              p.y < Math.min(s.y1, s.y2) - tol || p.y > Math.max(s.y1, s.y2) + tol) {
+            continue;
+          }
+          const proj = pointToSegmentProj(p.x, p.y, s);
+          if (proj.dist <= tol) splitParams[i].push(proj.t);
+        }
+      }
+
+      // Düğümleri tolerans dahilinde birleştir ve grafı kur
+      const nodes = [];
+      function getOrCreateNode(x, y) {
+        for (let k = 0; k < nodes.length; k++) {
+          if (Math.hypot(nodes[k].x - x, nodes[k].y - y) <= tol) return k;
+        }
+        nodes.push({ id: nodes.length, x: x, y: y, adj: [], points: [], active: true });
+        return nodes.length - 1;
+      }
+
+      const edgeSet = new Set();
+      for (let i = 0; i < nSeg; i++) {
+        const s = dxfSegments[i];
+        const ts = splitParams[i].sort(function(a, b) { return a - b; });
+        const dx = s.x2 - s.x1;
+        const dy = s.y2 - s.y1;
+        for (let k = 0; k + 1 < ts.length; k++) {
+          const u = getOrCreateNode(s.x1 + ts[k] * dx, s.y1 + ts[k] * dy);
+          const v = getOrCreateNode(s.x1 + ts[k + 1] * dx, s.y1 + ts[k + 1] * dy);
+          if (u === v) continue;
+          const key = u < v ? (u + '-' + v) : (v + '-' + u);
+          if (!edgeSet.has(key)) {
+            edgeSet.add(key);
+            const w = Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y);
+            nodes[u].adj.push({ to: v, w: w });
+            nodes[v].adj.push({ to: u, w: w });
+          }
+        }
+      }
+
+      // NCN noktalarını en yakın düğümlere eşleştir (0.10 m)
+      const ptNodeIds = new Int32Array(ncnPoints.length).fill(-1);
+      for (let m = 0; m < ncnPoints.length; m++) {
+        const p = ncnPoints[m];
+        let bestNode = -1;
+        let bestDist = tol;
+        for (let k = 0; k < nodes.length; k++) {
+          const d = Math.hypot(nodes[k].x - p.x, nodes[k].y - p.y);
+          if (d <= bestDist) {
+            bestDist = d;
+            bestNode = k;
+          }
+        }
+        ptNodeIds[m] = bestNode;
+        if (bestNode !== -1) nodes[bestNode].points.push(p);
+      }
+
+      const root = ptNodeIds[startPtObj.idx];
+      if (root === -1) {
+        return setStatus('"' + startName + '" noktası DXF çizgileriyle eşleşmedi.', 'error');
+      }
+
+      // Yinelemeli Budama: Üzerinde NCN noktası bulunmayan ölü uçları sil
+      let pruned = true;
+      while (pruned) {
+        pruned = false;
+        for (let k = 0; k < nodes.length; k++) {
+          const nd = nodes[k];
+          if (!nd.active || nd.points.length > 0) continue;
+          if (nd.adj.length <= 1) {
+            nd.active = false;
+            for (let e = 0; e < nd.adj.length; e++) {
+              const nb = nodes[nd.adj[e].to];
+              nb.adj = nb.adj.filter(function(item) { return item.to !== k; });
+            }
+            nd.adj = [];
+            pruned = true;
+          }
+        }
+      }
+
+      // Dijkstra ile Yayılım Ağacı
+      const dist = new Float64Array(nodes.length).fill(Infinity);
+      const parent = new Int32Array(nodes.length).fill(-1);
+      const visited = new Uint8Array(nodes.length);
+      dist[root] = 0;
+
+      for (let step = 0; step < nodes.length; step++) {
+        let u = -1;
+        let minD = Infinity;
+        for (let k = 0; k < nodes.length; k++) {
+          if (nodes[k].active && !visited[k] && dist[k] < minD) {
+            minD = dist[k];
+            u = k;
+          }
+        }
+        if (u === -1) break;
+        visited[u] = 1;
+        for (let e = 0; e < nodes[u].adj.length; e++) {
+          const edge = nodes[u].adj[e];
+          if (!nodes[edge.to].active || visited[edge.to]) continue;
+          const nd = dist[u] + edge.w;
+          if (nd < dist[edge.to]) {
+            dist[edge.to] = nd;
+            parent[edge.to] = u;
+          }
+        }
+      }
+
+      const children = [];
+      for (let k = 0; k < nodes.length; k++) children.push([]);
+      for (let k = 0; k < nodes.length; k++) {
+        if (parent[k] !== -1) {
+          const p = parent[k];
+          const w = Math.hypot(nodes[k].x - nodes[p].x, nodes[k].y - nodes[p].y);
+          children[p].push({ to: k, w: w });
+        }
+      }
+
+      // Alt ağaçlardaki NCN nokta sayısı ve en uzun toplam yol uzunluğu
+      const subtreePts = new Int32Array(nodes.length).fill(0);
+      const maxPathLen = new Float64Array(nodes.length).fill(0);
+
+      function calcStats(u) {
+        let count = nodes[u].points.length;
+        let bestLen = 0;
+        for (let i = 0; i < children[u].length; i++) {
+          const ch = children[u][i];
+          calcStats(ch.to);
+          if (subtreePts[ch.to] > 0) {
+            count += subtreePts[ch.to];
+            const len = ch.w + maxPathLen[ch.to];
+            if (len > bestLen) bestLen = len;
+          }
+        }
+        subtreePts[u] = count;
+        maxPathLen[u] = bestLen;
+      }
+      calcStats(root);
+
+      // Ana Hat (s -> s.1) ve Tali Hatlar (s1 -> s1.1, s1_1 -> s1_1.1)
+      const ordered = [];
+      const assignedIds = new Set();
+      const coloredEdges = [];
+
+      function assignPointsAtNode(nodeId, prefix, counter, isRootMain) {
+        const pts = nodes[nodeId].points;
+        if (!pts.length) return;
+        const sortedPts = pts.slice().sort(function(a, b) {
+          if (isRootMain) {
+            if (a.name.toLowerCase() === startNameLower) return -1;
+            if (b.name.toLowerCase() === startNameLower) return 1;
+          }
+          return a.idx - b.idx;
+        });
+        for (let i = 0; i < sortedPts.length; i++) {
+          const p = sortedPts[i];
+          if (assignedIds.has(p.idx)) continue;
+          assignedIds.add(p.idx);
+          counter.count++;
+          ordered.push({
+            uid: uidCounter++,
+            idx: p.idx,
+            name: p.name,
+            newName: prefix + '.' + counter.count,
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            col1Str: p.col1Str,
+            col2Str: p.col2Str,
+            col3Str: p.col3Str,
+            codeStr: p.codeStr,
+            rawExtraStr: p.rawExtraStr,
+            depth: counter.depth
+          });
+        }
+      }
+
+      function traverseLine(startNode, prefix, isMain, depth) {
+        const counter = { count: 0, depth: depth };
+        const branches = [];
+        let curr = startNode;
+
+        while (curr !== -1) {
+          assignPointsAtNode(curr, prefix, counter, isMain && curr === root);
+
+          const validCh = children[curr].filter(function(ch) { return subtreePts[ch.to] > 0; });
+          if (!validCh.length) break;
+
+          // En uzun kalan yola sahip kol mevcut hattın devamı
+          let mainChild = validCh[0];
+          let bestLen = validCh[0].w + maxPathLen[validCh[0].to];
+          for (let k = 1; k < validCh.length; k++) {
+            const len = validCh[k].w + maxPathLen[validCh[k].to];
+            if (len > bestLen) {
+              bestLen = len;
+              mainChild = validCh[k];
+            }
+          }
+
+          for (let k = 0; k < validCh.length; k++) {
+            if (validCh[k].to !== mainChild.to) {
+              branches.push({ parentNode: curr, childNode: validCh[k].to });
+            }
+          }
+
+          coloredEdges.push({
+            x1: nodes[curr].x, y1: nodes[curr].y,
+            x2: nodes[mainChild.to].x, y2: nodes[mainChild.to].y,
+            depth: depth
+          });
+          curr = mainChild.to;
+        }
+
+        // Tali kollar: s -> s1, s2... | s1 -> s1_1, s1_2... | s1_1 -> s1_1_1...
+        for (let b = 0; b < branches.length; b++) {
+          const br = branches[b];
+          const brIndex = b + 1;
+          const brPrefix = isMain ? ('s' + brIndex) : (prefix + '_' + brIndex);
+          coloredEdges.push({
+            x1: nodes[br.parentNode].x, y1: nodes[br.parentNode].y,
+            x2: nodes[br.childNode].x, y2: nodes[br.childNode].y,
+            depth: depth + 1
+          });
+          traverseLine(br.childNode, brPrefix, false, depth + 1);
+        }
+      }
+
+      traverseLine(root, 's', true, 0);
+
+      // Eşleşmeyen noktalar
+      const unmatched = [];
+      for (let m = 0; m < ncnPoints.length; m++) {
+        const p = ncnPoints[m];
+        if (!assignedIds.has(p.idx)) {
+          unmatched.push({
+            uid: uidCounter++,
+            idx: p.idx,
+            name: p.name,
+            newName: p.name,
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            col1Str: p.col1Str,
+            col2Str: p.col2Str,
+            col3Str: p.col3Str,
+            codeStr: p.codeStr,
+            rawExtraStr: p.rawExtraStr,
+            depth: -1
+          });
+        }
+      }
+
+      processedResult = {
+        ordered: ordered,
+        unmatched: unmatched,
+        edges: coloredEdges
+      };
+
+      setDownloadButtonsDisabled(ordered.length + unmatched.length === 0);
+      setStatus('Tamamlandı: ' + ordered.length + ' nokta sıralandı, ' + unmatched.length + ' nokta eşleşmedi.', 'info', false);
+      renderTable();
+      fitView();
+      drawCanvas();
+    }
+
+    // Satır Bulma Yardımcısı
+    function findRowByUid(uid) {
+      if (!processedResult) return null;
+      let idx = processedResult.ordered.findIndex(function(r) { return r.uid === uid; });
+      if (idx !== -1) return { listKey: 'ordered', index: idx, item: processedResult.ordered[idx] };
+      idx = processedResult.unmatched.findIndex(function(r) { return r.uid === uid; });
+      if (idx !== -1) return { listKey: 'unmatched', index: idx, item: processedResult.unmatched[idx] };
+      return null;
+    }
+
+    // Satır Düzenleme Kaydet
+    function saveEditRow(uid, tr) {
+      const found = findRowByUid(uid);
+      if (!found) return;
+      const item = found.item;
+
+      const newNameVal = tr.querySelector('input[data-field="newName"]').value.trim();
+      const yStrVal = tr.querySelector('input[data-field="col1Str"]').value.trim();
+      const xStrVal = tr.querySelector('input[data-field="col2Str"]').value.trim();
+      const zStrVal = tr.querySelector('input[data-field="col3Str"]').value.trim();
+      const codeVal = tr.querySelector('input[data-field="codeStr"]').value.trim();
+
+      const parsedY = parseFloat(yStrVal.replace(',', '.'));
+      const parsedX = parseFloat(xStrVal.replace(',', '.'));
+      const parsedZ = parseFloat(zStrVal.replace(',', '.'));
+
+      if (!newNameVal) return setStatus('Yeni Ad boş olamaz.', 'error', false);
+      if (isNaN(parsedY) || isNaN(parsedX)) return setStatus('Y ve X geçerli sayı olmalıdır.', 'error', false);
+
+      item.newName = newNameVal;
+      item.col1Str = yStrVal;
+      item.col2Str = xStrVal;
+      item.col3Str = zStrVal || '0.000';
+      item.codeStr = codeVal;
+      item.rawExtraStr = updateRawExtraCode(item.rawExtraStr, codeVal);
+      item.x = parsedY;
+      item.y = parsedX;
+      item.z = isNaN(parsedZ) ? 0 : parsedZ;
+
+      editingRowUid = null;
+      setStatus('"' + item.newName + '" güncellendi.', 'info', false);
+      renderTable();
+      drawCanvas();
+    }
+
+    // Satır Silme
+    function deleteRow(uid) {
+      const found = findRowByUid(uid);
+      if (!found) return;
+      const list = processedResult[found.listKey];
+      const removed = list.splice(found.index, 1)[0];
+      lastDeleted = { listKey: found.listKey, index: found.index, item: removed };
+      if (editingRowUid === uid) editingRowUid = null;
+
+      const remaining = processedResult.ordered.length + processedResult.unmatched.length;
+      setDownloadButtonsDisabled(remaining === 0);
+      setStatus('"' + removed.newName + '" silindi.', 'info', true);
+      renderTable();
+      drawCanvas();
+    }
+
+    // Son Silineni Geri Al
+    function undoDelete() {
+      if (!lastDeleted || !processedResult) return;
+      const list = processedResult[lastDeleted.listKey];
+      const insertAt = Math.min(lastDeleted.index, list.length);
+      list.splice(insertAt, 0, lastDeleted.item);
+      const restoredName = lastDeleted.item.newName;
+      lastDeleted = null;
+
+      setDownloadButtonsDisabled(false);
+      setStatus('"' + restoredName + '" geri alındı.', 'info', false);
+      renderTable();
+      drawCanvas();
+    }
+
+    // Tablo Oluşturma
+    function renderTable() {
+      if (!processedResult) return;
+      const ordered = processedResult.ordered;
+      const unmatched = processedResult.unmatched;
+      const total = ordered.length + unmatched.length;
+      countText.textContent = ordered.length + ' / ' + total + ' nokta';
+
+      const rows = appendUnmatchedEl.checked ? ordered.concat(unmatched) : ordered;
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const tr = document.createElement('tr');
+        tr.dataset.uid = String(r.uid);
+        const isUnmatched = r.depth === -1;
+        const isEditing = editingRowUid === r.uid;
+
+        if (isEditing) {
+          tr.className = 'editing';
+          tr.innerHTML =
+            '<td>' + escapeHtml(r.name) + '</td>' +
+            '<td><input type="text" class="cell-input" data-field="newName" value="' + escapeHtml(r.newName) + '"></td>' +
+            '<td class="num"><input type="text" class="cell-input num-input" data-field="col1Str" value="' + escapeHtml(r.col1Str) + '"></td>' +
+            '<td class="num"><input type="text" class="cell-input num-input" data-field="col2Str" value="' + escapeHtml(r.col2Str) + '"></td>' +
+            '<td class="num"><input type="text" class="cell-input num-input" data-field="col3Str" value="' + escapeHtml(r.col3Str) + '"></td>' +
+            '<td><input type="text" class="cell-input" data-field="codeStr" value="' + escapeHtml(r.codeStr) + '"></td>' +
+            '<td class="act"><div class="row-actions">' +
+              '<button type="button" class="icon-btn save" data-action="save" title="Kaydet">✓</button>' +
+              '<button type="button" class="icon-btn cancel" data-action="cancel" title="İptal">✕</button>' +
+            '</div></td>';
+        } else {
+          if (isUnmatched) tr.className = 'unmatched';
+          const newCls = isUnmatched ? '' : (r.depth === 0 ? 'new-main' : 'new-branch');
+          tr.innerHTML =
+            '<td>' + escapeHtml(r.name) + '</td>' +
+            '<td class="' + newCls + '">' + escapeHtml(r.newName) + '</td>' +
+            '<td class="num">' + escapeHtml(r.col1Str) + '</td>' +
+            '<td class="num">' + escapeHtml(r.col2Str) + '</td>' +
+            '<td class="num">' + escapeHtml(r.col3Str) + '</td>' +
+            '<td>' + escapeHtml(r.codeStr) + '</td>' +
+            '<td class="act"><div class="row-actions">' +
+              '<button type="button" class="icon-btn" data-action="edit" title="Düzenle">✎</button>' +
+              '<button type="button" class="icon-btn del" data-action="delete" title="Sil">🗑</button>' +
+            '</div></td>';
+        }
+        frag.appendChild(tr);
+      }
+
+      resultBody.innerHTML = '';
+      resultBody.appendChild(frag);
+
+      if (editingRowUid !== null) {
+        const focusEl = resultBody.querySelector('tr.editing input[data-field="newName"]');
+        if (focusEl) {
+          focusEl.focus();
+          focusEl.select();
+        }
+      }
+    }
+
+    // Tablo Tıklama ve Klavye (Enter / Esc) Olayları
+    resultBody.addEventListener('click', function(e) {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const tr = btn.closest('tr');
+      if (!tr) return;
+      const uid = parseInt(tr.dataset.uid, 10);
+      const action = btn.dataset.action;
+
+      if (action === 'edit') {
+        editingRowUid = uid;
+        renderTable();
+      } else if (action === 'cancel') {
+        editingRowUid = null;
+        renderTable();
+      } else if (action === 'save') {
+        saveEditRow(uid, tr);
+      } else if (action === 'delete') {
+        deleteRow(uid);
+      }
+    });
+
+    resultBody.addEventListener('keydown', function(e) {
+      if (editingRowUid === null) return;
+      const tr = e.target.closest('tr.editing');
+      if (!tr) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveEditRow(parseInt(tr.dataset.uid, 10), tr);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        editingRowUid = null;
+        renderTable();
+      }
+    });
+
+    // NCN İndirme
+    function downloadNCN() {
+      if (!processedResult) return;
+      const list = appendUnmatchedEl.checked
+        ? processedResult.ordered.concat(processedResult.unmatched)
+        : processedResult.ordered;
+
+      const lines = list.map(function(p) {
+        const base = p.newName + ' ' + p.col1Str + ' ' + p.col2Str + ' ' + p.col3Str;
+        const tail = p.rawExtraStr || p.codeStr;
+        return tail ? (base + ' ' + tail) : base;
+      });
+
+      const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nokta_siralayici_sonuc.ncn';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Excel (.xlsx) Oluşturma Yardımcıları (Çevrimdışı, Bağımlılıksız OOXML)
+    function escapeXml(val) {
+      return String(val == null ? '' : val)
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    const CRC32_TABLE = (function() {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      }
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function createZipBytes(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+      const dosDate = (((Math.max(now.getFullYear(), 1980) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+      for (let i = 0; i < files.length; i++) {
+        const nameBytes = encoder.encode(files[i].name);
+        const dataBytes = encoder.encode(files[i].content);
+        const crc = crc32(dataBytes);
+        const size = dataBytes.length;
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034B50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+
+        localParts.push(localHeader, dataBytes);
+
+        const centralHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centralHeader.buffer);
+        cv.setUint32(0, 0x02014B50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        centralHeader.set(nameBytes, 46);
+
+        centralParts.push(centralHeader);
+        offset += localHeader.length + dataBytes.length;
+      }
+
+      let centralSize = 0;
+      for (let i = 0; i < centralParts.length; i++) centralSize += centralParts[i].length;
+
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054B50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      const totalLength = offset + centralSize + eocd.length;
+      const out = new Uint8Array(totalLength);
+      let pos = 0;
+      for (let i = 0; i < localParts.length; i++) {
+        out.set(localParts[i], pos);
+        pos += localParts[i].length;
+      }
+      for (let i = 0; i < centralParts.length; i++) {
+        out.set(centralParts[i], pos);
+        pos += centralParts[i].length;
+      }
+      out.set(eocd, pos);
+      return out;
+    }
+
+    function buildXlsxBlob(list) {
+      const colLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const headers = ['Nokta No', 'Y', 'X', 'Z', 'Kod', 'Tabaka'];
+      const rowsXml = [];
+
+      function buildRowXml(rowNum, values) {
+        const cells = [];
+        for (let c = 0; c < values.length; c++) {
+          const ref = colLetters[c] + rowNum;
+          const val = values[c];
+          if (val === '' || val == null) {
+            cells.push('<c r="' + ref + '" s="1"/>');
+          } else {
+            cells.push('<c r="' + ref + '" t="inlineStr" s="1"><is><t>' + escapeXml(val) + '</t></is></c>');
+          }
+        }
+        return '<row r="' + rowNum + '">' + cells.join('') + '</row>';
+      }
+
+      rowsXml.push(buildRowXml(1, headers));
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        rowsXml.push(buildRowXml(i + 2, [
+          p.newName,
+          p.col1Str,
+          p.col2Str,
+          p.col3Str,
+          p.codeStr || '',
+          'NOKTA'
+        ]));
+      }
+
+      const lastRow = list.length + 1;
+      const sheetXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<dimension ref="A1:F' + lastRow + '"/>' +
+          '<sheetViews><sheetView workbookViewId="0"/></sheetViews>' +
+          '<sheetFormatPr defaultRowHeight="15"/>' +
+          '<cols>' +
+            '<col min="1" max="1" width="12" customWidth="1"/>' +
+            '<col min="2" max="2" width="15" customWidth="1"/>' +
+            '<col min="3" max="3" width="15" customWidth="1"/>' +
+            '<col min="4" max="4" width="12" customWidth="1"/>' +
+            '<col min="5" max="5" width="12" customWidth="1"/>' +
+            '<col min="6" max="6" width="12" customWidth="1"/>' +
+          '</cols>' +
+          '<sheetData>' + rowsXml.join('') + '</sheetData>' +
+        '</worksheet>';
+
+      const stylesXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<fonts count="1">' +
+            '<font><sz val="11"/><name val="Calibri"/></font>' +
+          '</fonts>' +
+          '<fills count="2">' +
+            '<fill><patternFill patternType="none"/></fill>' +
+            '<fill><patternFill patternType="gray125"/></fill>' +
+          '</fills>' +
+          '<borders count="2">' +
+            '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+            '<border>' +
+              '<left style="thin"><color indexed="64"/></left>' +
+              '<right style="thin"><color indexed="64"/></right>' +
+              '<top style="thin"><color indexed="64"/></top>' +
+              '<bottom style="thin"><color indexed="64"/></bottom>' +
+              '<diagonal/>' +
+            '</border>' +
+          '</borders>' +
+          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+          '<cellXfs count="2">' +
+            '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+            '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>' +
+          '</cellXfs>' +
+        '</styleSheet>';
+
+      const workbookXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+                  'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<sheets><sheet name="Sayfa1" sheetId="1" r:id="rId1"/></sheets>' +
+          '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Sayfa1!$1:$1</definedName></definedNames>' +
+        '</workbook>';
+
+      const workbookRelsXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        '</Relationships>';
+
+      const rootRelsXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '</Relationships>';
+
+      const contentTypesXml =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        '</Types>';
+
+      const zipBytes = createZipBytes([
+        { name: '[Content_Types].xml', content: contentTypesXml },
+        { name: '_rels/.rels', content: rootRelsXml },
+        { name: 'xl/workbook.xml', content: workbookXml },
+        { name: 'xl/_rels/workbook.xml.rels', content: workbookRelsXml },
+        { name: 'xl/styles.xml', content: stylesXml },
+        { name: 'xl/worksheets/sheet1.xml', content: sheetXml }
+      ]);
+
+      return new Blob([zipBytes], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+    }
+
+    // Excel İndirme (Nokta No | Y | X | Z | Kod | Tabaka)
+    function downloadExcel() {
+      if (!processedResult) return;
+      const list = appendUnmatchedEl.checked
+        ? processedResult.ordered.concat(processedResult.unmatched)
+        : processedResult.ordered;
+      if (!list.length) return;
+
+      const blob = buildXlsxBlob(list);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nokta_siralayici_sonuc.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Canvas Çizim ve Pan/Zoom
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCanvas();
+    }
+
+    function getBounds() {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      function addPt(x, y) {
+        if (!isFinite(x) || !isFinite(y)) return;
+        if (Math.abs(x) < 1e-6 && Math.abs(y) < 1e-6) return;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+
+      if (processedResult) {
+        for (let i = 0; i < processedResult.edges.length; i++) {
+          const e = processedResult.edges[i];
+          addPt(e.x1, e.y1);
+          addPt(e.x2, e.y2);
+        }
+        for (let i = 0; i < processedResult.ordered.length; i++) {
+          addPt(processedResult.ordered[i].x, processedResult.ordered[i].y);
+        }
+        if (appendUnmatchedEl.checked) {
+          for (let i = 0; i < processedResult.unmatched.length; i++) {
+            addPt(processedResult.unmatched[i].x, processedResult.unmatched[i].y);
+          }
+        }
+      } else if (ncnPoints.length) {
+        for (let i = 0; i < ncnPoints.length; i++) addPt(ncnPoints[i].x, ncnPoints[i].y);
+      } else if (dxfSegments.length) {
+        for (let i = 0; i < dxfSegments.length; i++) {
+          addPt(dxfSegments[i].x1, dxfSegments[i].y1);
+          addPt(dxfSegments[i].x2, dxfSegments[i].y2);
+        }
+      }
+
+      if (!isFinite(minX)) return null;
+      return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+    }
+
+    function fitView() {
+      const b = getBounds();
+      if (!b) return;
+      const w = canvas.parentElement.clientWidth;
+      const h = canvas.parentElement.clientHeight;
+      const dx = Math.max(b.maxX - b.minX, 1);
+      const dy = Math.max(b.maxY - b.minY, 1);
+      const pad = 40;
+      const scale = Math.min((w - pad * 2) / dx, (h - pad * 2) / dy);
+      view.scale = scale;
+      view.offsetX = w / 2 - ((b.minX + b.maxX) / 2) * scale;
+      view.offsetY = h / 2 + ((b.minY + b.maxY) / 2) * scale;
+    }
+
+    function worldToScreen(x, y) {
+      return { x: x * view.scale + view.offsetX, y: -y * view.scale + view.offsetY };
+    }
+
+    const depthColors = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'];
+
+    function drawCanvas() {
+      const w = canvas.parentElement.clientWidth;
+      const h = canvas.parentElement.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!processedResult && dxfSegments.length) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < dxfSegments.length; i++) {
+          const p1 = worldToScreen(dxfSegments[i].x1, dxfSegments[i].y1);
+          const p2 = worldToScreen(dxfSegments[i].x2, dxfSegments[i].y2);
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+        }
+        ctx.stroke();
+      }
+
+      if (processedResult) {
+        for (let i = 0; i < processedResult.edges.length; i++) {
+          const e = processedResult.edges[i];
+          const p1 = worldToScreen(e.x1, e.y1);
+          const p2 = worldToScreen(e.x2, e.y2);
+          ctx.strokeStyle = depthColors[Math.min(e.depth, depthColors.length - 1)];
+          ctx.lineWidth = e.depth === 0 ? 3 : 2;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textBaseline = 'bottom';
+
+        if (appendUnmatchedEl.checked) {
+          for (let i = 0; i < processedResult.unmatched.length; i++) {
+            const p = processedResult.unmatched[i];
+            const sp = worldToScreen(p.x, p.y);
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fda4af';
+            ctx.fillText(p.newName, sp.x + 6, sp.y - 4);
+          }
+        }
+
+        for (let i = 0; i < processedResult.ordered.length; i++) {
+          const p = processedResult.ordered[i];
+          const sp = worldToScreen(p.x, p.y);
+          ctx.fillStyle = depthColors[Math.min(p.depth, depthColors.length - 1)];
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, p.depth === 0 ? 4.2 : 3.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(p.newName, sp.x + 6, sp.y - 4);
+        }
+      } else if (ncnPoints.length) {
+        ctx.fillStyle = '#38bdf8';
+        for (let i = 0; i < ncnPoints.length; i++) {
+          const sp = worldToScreen(ncnPoints[i].x, ncnPoints[i].y);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Dosya Yükleme Olayları
+    dxfInput.addEventListener('change', function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = parseDXF(String(ev.target.result || ''));
+          dxfSegments = parsed.segments;
+          dxfEntityCount = parsed.entityCount;
+          processedResult = null;
+          editingRowUid = null;
+          lastDeleted = null;
+          setDownloadButtonsDisabled(true);
+
+          dxfBtnWrap.classList.add('loaded');
+          dxfLabel.textContent = file.name;
+          setStatus('DXF yüklendi: ' + file.name + ' (' + dxfEntityCount + ' çizgi)', 'info', false);
+          fitView();
+          drawCanvas();
+        } catch (err) {
+          setStatus('DXF okuma hatası: ' + err.message, 'error', false);
+        }
+      };
+      reader.onerror = function() {
+        setStatus('DXF dosyası okunamadı.', 'error', false);
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    ncnInput.addEventListener('change', function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          ncnPoints = parseNCN(String(ev.target.result || ''));
+          ncnPointList.innerHTML = '';
+          const frag = document.createDocumentFragment();
+          for (let i = 0; i < ncnPoints.length; i++) {
+            const opt = document.createElement('option');
+            opt.value = ncnPoints[i].name;
+            frag.appendChild(opt);
+          }
+          ncnPointList.appendChild(frag);
+
+          processedResult = null;
+          editingRowUid = null;
+          lastDeleted = null;
+          setDownloadButtonsDisabled(true);
+          countText.textContent = '0 / ' + ncnPoints.length + ' nokta';
+
+          ncnBtnWrap.classList.add('loaded');
+          ncnLabel.textContent = file.name;
+          setStatus('NCN yüklendi: ' + file.name + ' (' + ncnPoints.length + ' nokta)', 'info', false);
+          fitView();
+          drawCanvas();
+        } catch (err) {
+          setStatus('NCN okuma hatası: ' + err.message, 'error', false);
+        }
+      };
+      reader.onerror = function() {
+        setStatus('NCN dosyası okunamadı.', 'error', false);
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    processBtn.addEventListener('click', runAlgorithm);
+    downloadBtn.addEventListener('click', downloadNCN);
+    downloadExcelBtn.addEventListener('click', downloadExcel);
+    undoBtn.addEventListener('click', undoDelete);
+    appendUnmatchedEl.addEventListener('change', function() {
+      renderTable();
+      drawCanvas();
+    });
+    fitViewBtn.addEventListener('click', function() { fitView(); drawCanvas(); });
+
+    // Fare ile Pan & Zoom
+    canvas.addEventListener('wheel', function(e) {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      view.offsetX = mx - (mx - view.offsetX) * factor;
+      view.offsetY = my - (my - view.offsetY) * factor;
+      view.scale *= factor;
+      drawCanvas();
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', function(e) {
+      view.dragging = true;
+      view.lastX = e.clientX;
+      view.lastY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', function(e) {
+      if (!view.dragging) return;
+      view.offsetX += e.clientX - view.lastX;
+      view.offsetY += e.clientY - view.lastY;
+      view.lastX = e.clientX;
+      view.lastY = e.clientY;
+      drawCanvas();
+    });
+
+    window.addEventListener('mouseup', function() {
+      view.dragging = false;
+    });
+
+    // Dokunmatik Pan & Pinch-Zoom
+    canvas.addEventListener('touchstart', function(e) {
+      if (e.touches.length === 1) {
+        view.dragging = true;
+        view.lastX = e.touches[0].clientX;
+        view.lastY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        view.dragging = false;
+        view.pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', function(e) {
+      e.preventDefault();
+      if (e.touches.length === 1 && view.dragging) {
+        view.offsetX += e.touches[0].clientX - view.lastX;
+        view.offsetY += e.touches[0].clientY - view.lastY;
+        view.lastX = e.touches[0].clientX;
+        view.lastY = e.touches[0].clientY;
+        drawCanvas();
+      } else if (e.touches.length === 2 && view.pinchDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+        const factor = dist / view.pinchDist;
+        view.offsetX = mx - (mx - view.offsetX) * factor;
+        view.offsetY = my - (my - view.offsetY) * factor;
+        view.scale *= factor;
+        view.pinchDist = dist;
+        drawCanvas();
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', function() {
+      view.dragging = false;
+      view.pinchDist = null;
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = resizeCanvas;
+  </script>
+</body>
+</html>
